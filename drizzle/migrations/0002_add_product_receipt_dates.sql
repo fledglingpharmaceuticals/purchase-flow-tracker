@@ -1,0 +1,1 @@
+ALTER TABLE public.shipment_items ADD COLUMN received_on date;
