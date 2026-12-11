@@ -1,23 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ProcurementTracker } from "@/components/procurement-tracker";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Fledgling Pharmaceuticals | Procurement Tracker" },
+      { name: "description", content: "Track purchase orders, proforma and GST invoices, product payments, dispatches, and receipts for Fledgling Pharmaceuticals." },
+      { property: "og:title", content: "Fledgling Pharmaceuticals | Procurement Tracker" },
+      { property: "og:description", content: "Manage supplier purchase orders, invoice balances, product-level payments, dispatches, and receipts." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: ProcurementTracker,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}

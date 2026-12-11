@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type FormEvent } from "react";
+import { useContext, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Building2,
@@ -95,6 +95,7 @@ interface ProformaProductBalance {
   amount: number;
   proformaPaid: number;
   proformaBalance: number;
+  proformaCredit: number;
   invoiceLines: ProductInvoiceLine[];
   invoiceBalance: number;
   totalPaid: number;
@@ -219,6 +220,7 @@ function summarizeProforma(proforma: ProformaInvoice, data: TrackerData): Profor
         amount,
         proformaPaid,
         proformaBalance: productInvoiceLines.length > 0 ? 0 : roundMoney(Math.max(amount - proformaPaid, 0)),
+        proformaCredit: productInvoiceLines.length > 0 ? proformaPaid : 0,
         invoiceLines: productInvoiceLines,
         invoiceBalance: sumAmounts(productInvoiceLines.map((line) => line.balance)),
         totalPaid,
@@ -507,7 +509,7 @@ function OrderPanel({
               </div>
               <span className="text-right text-sm tabular-nums text-foreground sm:text-left">{item.quantity}</span>
               <div className="col-span-2 flex flex-wrap gap-x-3 gap-y-1 text-xs sm:col-span-1 sm:block">
-                {hasProforma ? <span className="text-muted-foreground">PF {formatINR(proformaDue)} · GST {formatINR(invoiceDue)}</span> : <span className="text-muted-foreground">No invoice yet</span>}
+                {hasProforma ? <span className="text-muted-foreground">PF {formatINR(proformaDue)} · GST {formatINR(invoiceDue)} · Credit {formatINR(sumAmounts(itemProformas.map((product) => product.proformaCredit)))}</span> : <span className="text-muted-foreground">No invoice yet</span>}
                 {proformaLinks.length > 0 ? <span className="block text-muted-foreground">{[...new Set(proformaLinks)].join(", ")}</span> : null}
               </div>
               <span className="col-span-2 text-xs text-muted-foreground sm:col-span-1">
@@ -599,13 +601,14 @@ function PaymentsView({
               <h3 className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Product balances</h3>
               <div className="divide-y divide-border">
                 {summary.products.map((product) => (
-                  <div key={product.proformaItem.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(100px,.7fr))] sm:items-center">
+                  <div key={product.proformaItem.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(90px,.7fr))] sm:items-center">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-foreground">{product.purchaseOrderItem.product_name}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{product.proformaItem.quantity} units · line total {formatINR(product.amount)}</p>
                     </div>
                     <Metric label="Proforma remaining" value={formatINR(product.proformaBalance)} />
                     <Metric label="GST remaining" value={formatINR(product.invoiceBalance)} />
+                    <Metric label="Credit to reassign" value={formatINR(product.proformaCredit)} />
                     <Metric label="Payments applied" value={formatINR(product.totalPaid)} />
                   </div>
                 ))}
@@ -729,7 +732,7 @@ function DeliveriesView({ data, onReceive }: { data: TrackerData; onReceive: (sh
   );
 }
 
-function EmptyState({ icon, title, detail }: { icon: React.ReactNode; title: string; detail: string }) {
+function EmptyState({ icon, title, detail }: { icon: ReactNode; title: string; detail: string }) {
   return (
     <div className="flex min-h-56 flex-col items-center justify-center border border-dashed border-border px-5 py-10 text-center">
       <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">{icon}</span>
@@ -806,7 +809,7 @@ export function ProcurementTracker() {
     ? summaries.find((summary) => summary.proforma.id === selectedAllocationPayment.proforma_invoice_id) ?? null
     : null;
   const profileName = data.profile?.display_name
-    || (typeof auth.user?.user_metadata.display_name === "string" ? auth.user.user_metadata.display_name : "")
+    || (typeof auth.user?.user_metadata["display_name"] === "string" ? auth.user.user_metadata["display_name"] : "")
     || auth.user?.email?.split("@")[0]
     || "Account";
 
@@ -1177,7 +1180,7 @@ export function ProcurementTracker() {
   );
 }
 
-function SummaryCard({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: string; note: string }) {
+function SummaryCard({ icon, label, value, note }: { icon: ReactNode; label: string; value: string; note: string }) {
   return (
     <article className="min-w-0 rounded-md border border-border bg-card p-3 sm:p-4">
       <div className="flex items-center gap-2 text-muted-foreground">
